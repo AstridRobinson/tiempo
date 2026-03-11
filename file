@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Tiempo No Existe</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --void: #0a0a0f;
+    --pulse: #c8a96e;
+    --cold: #4a7fa5;
+    --warm: #c85f3c;
+    --text: #d4cfc8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--void);
+    color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  #cursor {
+    position: fixed; width: 6px; height: 6px;
+    background: var(--pulse); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    mix-blend-mode: difference;
+  }
+  #cursor-ring {
+    position: fixed; width: 30px; height: 30px;
+    border: 1px solid rgba(200,169,110,0.4); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transition: all 0.25s ease;
+    transform: translate(-50%, -50%);
+  }
+
+  #intro {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100; background: var(--void);
+    transition: opacity 1.5s ease;
+  }
+
+  .intro-breath {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(200,169,110,0.5);
+    animation: breathe 4s ease-in-out infinite;
+    margin-bottom: 3rem;
+  }
+
+  .intro-title {
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 300; font-style: italic;
+    line-height: 0.9; text-align: center;
+    letter-spacing: -0.02em; color: #e8e2d9;
+    margin-bottom: 1.5rem;
+  }
+
+  .intro-sub {
+    font-size: clamp(0.85rem, 1.5vw, 1rem);
+    color: rgba(212,207,200,0.4); letter-spacing: 0.1em;
+    text-align: center; max-width: 420px;
+    line-height: 2; font-style: italic; padding: 0 1rem;
+  }
+
+  .begin-btn {
+    margin-top: 4rem; padding: 1rem 3rem;
+    background: transparent;
+    border: 1px solid rgba(200,169,110,0.3);
+    color: var(--pulse);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.3em;
+    text-transform: uppercase; cursor: none;
+    transition: all 0.4s ease; position: relative; overflow: hidden;
+  }
+  .begin-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--pulse); transform: scaleX(0);
+    transform-origin: left; transition: transform 0.4s ease; z-index: -1;
+  }
+  .begin-btn:hover { color: var(--void); border-color: var(--pulse); }
+  .begin-btn:hover::before { transform: scaleX(1); }
+
+  #experience { display: none; min-height: 100vh; position: relative; }
+
+  .ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0; transition: opacity 3s ease; }
+  .orb-1 { width: 600px; height: 600px; top: -100px; left: -100px; background: radial-gradient(circle, rgba(74,127,165,0.12), transparent); }
+  .orb-2 { width: 400px; height: 400px; bottom: -50px; right: -50px; background: radial-gradient(circle, rgba(200,95,60,0.1), transparent); }
+  .orb-3 { width: 300px; height: 300px; top: 50%; left: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(200,169,110,0.06), transparent); }
+
+  .noise {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  .section {
+    position: relative; z-index: 10;
+    min-height: 100vh; display: flex;
+    flex-direction: column; align-items: center;
+    justify-content: center; padding: 4rem 2rem;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.4em;
+    text-transform: uppercase; color: rgba(200,169,110,0.4);
+    margin-bottom: 3rem;
+  }
+
+  #elastic-clock {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 5rem;
+  }
+
+  .time-unit { display: flex; flex-direction: column; align-items: center; }
+
+  .time-digit {
+    font-size: clamp(4rem, 12vw, 10rem);
+    font-weight: 300; font-style: italic;
+    line-height: 1; color: #e8e2d9;
+    transition: all 0.3s ease;
+    display: block; min-width: 2ch; text-align: center;
+  }
+
+  .time-label-small {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem; letter-spacing: 0.3em;
+    color: rgba(200,169,110,0.5); margin-top: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  .time-sep {
+    font-size: clamp(3rem, 8vw, 7rem);
+    color: rgba(200,169,110,0.2);
+    animation: blink 1s step-end infinite;
+    margin-bottom: 1.5rem; font-weight: 300; font-style: italic;
+  }
+
+  .modes {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    justify-content: center; margin-bottom: 4rem;
+  }
+
+  .mode-btn {
+    padding: 0.6rem 1.4rem; background: transparent;
+    border: 1px solid rgba(212,207,200,0.15);
+    color: rgba(212,207,200,0.5);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.2em;
+    text-transform: uppercase; cursor: none;
+    transition: all 0.3s ease;
+  }
+  .mode-btn:hover, .mode-btn.active {
+    border-color: var(--pulse); color: var(--pulse);
+  }
+
+  .perception-area { width: min(580px, 90vw); margin-bottom: 3rem; }
+
+  .perception-label {
+    font-family: 'Space Mono', monospace; font-size: 0.55rem;
+    letter-spacing: 0.2em; color: rgba(200,169,110,0.4);
+    margin-bottom: 1rem; text-transform: uppercase;
+    display: flex; justify-content: space-between;
+  }
+
+  .perception-bar {
+    width: 100%; height: 2px;
+    background: rgba(255,255,255,0.05); position: relative; margin-bottom: 2rem;
+  }
+  .perception-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cold), var(--pulse), var(--warm));
+    width: 50%; transition: width 0.8s ease; position: relative;
+  }
+  .perception-fill::after {
+    content: ''; position: absolute; right: -3px; top: 50%;
+    transform: translateY(-50%); width: 6px; height: 6px;
+    background: white; border-radius: 50%;
+    box-shadow: 0 0 10px var(--pulse);
+  }
+
+  .game-area { width: min(580px, 90vw); text-align: center; }
+
+  .game-prompt {
+    font-size: clamp(1.2rem, 3vw, 1.8rem); font-style: italic;
+    font-weight: 300; color: rgba(232,226,217,0.8);
+    line-height: 1.5; margin-bottom: 2rem; min-height: 4rem;
+    transition: opacity 0.5s ease;
+  }
+
+  .game-instruction {
+    font-family: 'Space Mono', monospace; font-size: 0.6rem;
+    letter-spacing: 0.25em; color: rgba(200,169,110,0.5);
+    margin-bottom: 2.5rem; text-transform: uppercase;
+  }
+
+  .hold-btn {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: transparent; border: none;
+    color: var(--pulse); font-family: 'Space Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.2em;
+    cursor: none; transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .hold-btn svg { position: absolute; inset: -2px; transform: rotate(-90deg); }
+  .hold-btn span { position: relative; z-index: 1; }
+
+  .result-area {
+    margin-top: 3rem; opacity: 0;
+    transition: opacity 0.8s ease; min-height: 100px;
+  }
+  .result-area.visible { opacity: 1; }
+
+  .result-number {
+    font-size: clamp(3rem, 8vw, 5rem);
+    font-weight: 300; font-style: italic;
+    color: var(--pulse); line-height: 1;
+  }
+
+  .result-desc {
+    font-size: 0.95rem; color: rgba(212,207,200,0.5);
+    margin-top: 0.8rem; font-style: italic; line-height: 1.8;
+    max-width: 460px; margin-left: auto; margin-right: auto;
+  }
+
+  .thought-section {
+    padding: 8rem 2rem; max-width: 680px;
+    margin: 0 auto; text-align: center; position: relative; z-index: 10;
+  }
+
+  .thought {
+    font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+    font-weight: 300; font-style: italic;
+    line-height: 1.8; color: rgba(232,226,217,0.65);
+    opacity: 0; transform: translateY(20px);
+    transition: all 1s ease; margin-bottom: 4rem;
+  }
+  .thought.revealed { opacity: 1; transform: none; }
+  .thought em { color: var(--pulse); font-style: normal; }
+
+  .divider {
+    width: 1px; height: 80px;
+    background: linear-gradient(to bottom, transparent, rgba(200,169,110,0.3), transparent);
+    margin: 2rem auto; position: relative; z-index: 10;
+  }
+
+  .footer { text-align: center; padding: 5rem 2rem; position: relative; z-index: 10; }
+  .footer p {
+    font-family: 'Space Mono', monospace; font-size: 0.55rem;
+    letter-spacing: 0.3em; color: rgba(212,207,200,0.2);
+    text-transform: uppercase;
+  }
+
+  .particles { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+  .particle {
+    position: absolute; width: 1px; height: 1px;
+    background: var(--pulse); border-radius: 50%;
+    opacity: 0; animation: drift linear infinite;
+  }
+
+  /* CLOCK MODES */
+  .slow-time .time-digit {
+    transition: all 2s cubic-bezier(0.23, 1, 0.32, 1) !important;
+    animation: floatUp 5s ease-in-out infinite;
+    text-shadow: 0 0 40px rgba(200,169,110,0.2);
+  }
+  .fast-time .time-digit {
+    font-style: normal !important; font-weight: 700 !important;
+    color: var(--warm) !important; letter-spacing: -0.05em;
+    animation: shake 0.15s ease-in-out infinite;
+  }
+  .inverted-time .time-digit { color: var(--cold) !important; }
+  .dreaming-time .time-digit {
+    text-shadow: 0 0 20px rgba(200,169,110,0.5), 0 0 60px rgba(200,169,110,0.2);
+    animation: floatUp 6s ease-in-out infinite alternate;
+    color: rgba(200,169,110,0.9) !important;
+  }
+
+  @keyframes breathe { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+  @keyframes blink { 0%, 100% { opacity: 0.2; } 50% { opacity: 0; } }
+  @keyframes floatUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+  @keyframes drift {
+    0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 0.5; } 90% { opacity: 0.2; }
+    100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<div id="intro">
+  <p class="intro-breath">respira</p>
+  <h1 class="intro-title">El tiempo<br>es una<br><em>ilusión</em></h1>
+  <p class="intro-sub">Lo que llamamos "ahora" llegó hace 80 milisegundos.<br>Tu cerebro siempre vive en el pasado.</p>
+  <button class="begin-btn" onclick="startExperience()">Entrar al experimento</button>
+</div>
+
+<div id="experience">
+  <div class="ambient">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="noise"></div>
+  <div class="particles" id="particles"></div>
+
+  <!-- I: RELOJ ELÁSTICO -->
+  <div class="section">
+    <p class="section-label">I — El tiempo que percibes</p>
+
+    <div id="elastic-clock">
+      <div class="time-unit">
+        <span class="time-digit" id="h">00</span>
+        <span class="time-label-small">horas</span>
+      </div>
+      <span class="time-sep">:</span>
+      <div class="time-unit">
+        <span class="time-digit" id="m">00</span>
+        <span class="time-label-small">minutos</span>
+      </div>
+      <span class="time-sep">:</span>
+      <div class="time-unit">
+        <span class="time-digit" id="s">00</span>
+        <span class="time-label-small">segundos</span>
+      </div>
+    </div>
+
+    <div class="modes">
+      <button class="mode-btn active" data-mode="normal" onclick="setMode('normal')">Normal</button>
+      <button class="mode-btn" data-mode="slow" onclick="setMode('slow')">Tiempo lento</button>
+      <button class="mode-btn" data-mode="fast" onclick="setMode('fast')">Tiempo rápido</button>
+      <button class="mode-btn" data-mode="dreaming" onclick="setMode('dreaming')">Soñando</button>
+      <button class="mode-btn" data-mode="inverted" onclick="setMode('inverted')">Invertido</button>
+    </div>
+
+    <div class="perception-area">
+      <div class="perception-label">
+        <span>← fluye lento</span>
+        <span>tu percepción</span>
+        <span>vuela rápido →</span>
+      </div>
+      <div class="perception-bar">
+        <div class="perception-fill" id="perception-fill"></div>
+      </div>
+      <p style="font-style:italic; font-size:0.9rem; color:rgba(212,207,200,0.4); text-align:center; line-height:1.8" id="mode-desc">
+        El reloj que ves es real. Lo que sientes sobre él, no.
+      </p>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- II: JUEGO DEL SEGUNDO -->
+  <div class="section">
+    <p class="section-label">II — Adivina el tiempo</p>
+
+    <div class="game-area">
+      <p class="game-prompt" id="game-prompt">¿Cuánto dura un segundo en tu mente?</p>
+      <p class="game-instruction" id="game-instruction">Mantén presionado exactamente 1 segundo, luego suelta</p>
+
+      <button class="hold-btn" id="hold-btn"
+        onmousedown="startHold()" onmouseup="endHold()"
+        ontouchstart="startHold(event)" ontouchend="endHold()">
+        <svg viewBox="0 0 124 124" fill="none" width="124" height="124">
+          <circle cx="62" cy="62" r="58" stroke="rgba(200,169,110,0.15)" stroke-width="1"/>
+          <circle id="progress-circle" cx="62" cy="62" r="58"
+            stroke="rgba(200,169,110,0.7)" stroke-width="1"
+            stroke-dasharray="364" stroke-dashoffset="364" stroke-linecap="round"/>
+        </svg>
+        <span>SOSTÉN</span>
+      </button>
+
+      <div class="result-area" id="result-area">
+        <div class="result-number" id="result-number">0.00s</div>
+        <p class="result-desc" id="result-desc"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- III: PENSAMIENTOS -->
+  <div class="thought-section">
+    <p class="section-label" style="margin-bottom:4rem;">III — Lo que la ciencia descubrió</p>
+
+    <p class="thought" id="t1">Cuando estás <em>aburrido</em>, el tiempo se alarga. Tu cerebro busca estímulos y, al no encontrarlos, cuenta cada segundo dos veces.</p>
+    <p class="thought" id="t2">Cuando estás en <em>peligro</em>, el tiempo se ralentiza. Tu amígdala guarda más memorias por segundo — y el recuerdo parece más largo que el instante.</p>
+    <p class="thought" id="t3">El <em>"ahora"</em> que experimentas no existe en el presente. Tu cerebro tarda entre 80 y 500ms en construir la percepción de este momento.</p>
+    <p class="thought" id="t4">A los <em>50 años</em>, un año es solo el 2% de tu vida vivida. A los 5, era el 20%. Por eso la infancia parece eterna y la adultez, fugaz.</p>
+    <p class="thought" id="t5">El tiempo no fluye. <em>Tú</em> fluyes a través de él.</p>
+  </div>
+
+  <div class="footer">
+    <p>El tiempo que pasaste aquí fue real — lo que sentiste sobre él, tuyo.</p>
+  </div>
+</div>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = (mx - 3) + 'px';
+    cursor.style.top = (my - 3) + 'px';
+  });
+
+  (function animateCursor() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animateCursor);
+  })();
+
+  // PARTICLES
+  function createParticles() {
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.animationDuration = (15 + Math.random() * 25) + 's';
+      p.style.animationDelay = (Math.random() * 20) + 's';
+      p.style.setProperty('--drift', (Math.random() * 100 - 50) + 'px');
+      container.appendChild(p);
+    }
+  }
+
+  function startExperience() {
+    const intro = document.getElementById('intro');
+    intro.style.opacity = '0';
+    intro.style.pointerEvents = 'none';
+    setTimeout(() => {
+      intro.style.display = 'none';
+      document.getElementById('experience').style.display = 'block';
+      document.querySelectorAll('.orb').forEach(o => o.style.opacity = '1');
+      createParticles();
+      startClock();
+      observeThoughts();
+    }, 1500);
+  }
+
+  // CLOCK
+  let currentMode = 'normal';
+
+  function startClock() {
+    setInterval(updateClock, 1000);
+    updateClock();
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('h').textContent = String(now.getHours()).padStart(2, '0');
+    document.getElementById('m').textContent = String(now.getMinutes()).padStart(2, '0');
+    const sec = currentMode === 'inverted' ? 59 - now.getSeconds() : now.getSeconds();
+    document.getElementById('s').textContent = String(sec).padStart(2, '0');
+    document.getElementById('perception-fill').style.width = (now.getSeconds() / 59 * 100) + '%';
+  }
+
+  const modeData = {
+    normal:   { pct: 50, desc: 'El reloj que ves es real. Lo que sientes sobre él, no.', cls: '' },
+    slow:     { pct: 15, desc: 'Imagina que cada segundo dura una eternidad. Nada urge. Todo emerge.', cls: 'slow-time' },
+    fast:     { pct: 85, desc: 'El tiempo se dispara. ¿Puedes sentir cómo se te escapa entre los dedos?', cls: 'fast-time' },
+    dreaming: { pct: 40, desc: 'En el sueño, los relojes mienten. El tiempo se curva, se pliega, desaparece.', cls: 'dreaming-time' },
+    inverted: { pct: 60, desc: 'El tiempo retrocede. Cada segundo es un paso hacia el origen de este momento.', cls: 'inverted-time' },
+  };
+
+  function setMode(mode) {
+    currentMode = mode;
+    const clock = document.getElementById('elastic-clock');
+    clock.className = modeData[mode].cls;
+    document.getElementById('perception-fill').style.width = modeData[mode].pct + '%';
+    document.getElementById('mode-desc').textContent = modeData[mode].desc;
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+  }
+
+  // HOLD GAME
+  let holdStart = null, holdAnim = null, isHolding = false;
+  const TARGET = 1000;
+
+  function startHold(e) {
+    if (e) e.preventDefault();
+    if (isHolding) return;
+    isHolding = true; holdStart = Date.now();
+    document.getElementById('result-area').classList.remove('visible');
+
+    function animate() {
+      const progress = Math.min((Date.now() - holdStart) / TARGET, 1);
+      document.getElementById('progress-circle').style.strokeDashoffset = 364 * (1 - progress);
+      if (isHolding) holdAnim = requestAnimationFrame(animate);
+    }
+    holdAnim = requestAnimationFrame(animate);
+  }
+
+  function endHold() {
+    if (!isHolding) return;
+    isHolding = false;
+    cancelAnimationFrame(holdAnim);
+    const elapsed = Date.now() - holdStart;
+    holdStart = null;
+    document.getElementById('progress-circle').style.strokeDashoffset = 364;
+    showResult(elapsed);
+  }
+
+  function showResult(ms) {
+    const diff = ms - TARGET;
+    const secs = (ms / 1000).toFixed(2);
+    let desc;
+
+    if (Math.abs(diff) < 60) {
+      desc = 'Extraordinario. Tu percepción del tiempo es casi perfecta. Eres de las pocas personas que viven cerca del presente real.';
+    } else if (diff < 0) {
+      desc = `Soltaste ${Math.abs(diff)}ms antes de lo planeado. Tu mente amplificó el momento — el tiempo te pareció más largo de lo que fue.`;
+    } else {
+      desc = `Soltaste ${diff}ms tarde. El tiempo se comprimió en tu mente. Tu cerebro subestimó el momento.`;
+    }
+
+    document.getElementById('result-number').textContent = secs + 's';
+    document.getElementById('result-desc').textContent = desc;
+    document.getElementById('result-area').classList.add('visible');
+
+    setTimeout(() => {
+      document.getElementById('game-prompt').textContent =
+        Math.abs(diff) < 60 ? '¿Y si intentas exactamente 3 segundos ahora?' : '¿Puedes encontrar tu segundo perfecto?';
+      document.getElementById('game-instruction').textContent =
+        Math.abs(diff) < 60 ? 'Mantén presionado exactamente 3 segundos' : 'Inténtalo de nuevo — calibra tu mente';
+    }, 1800);
+  }
+
+  // SCROLL REVEAL
+  function observeThoughts() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); });
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.thought').forEach(t => obs.observe(t));
+  }
+
+  // ORB PARALLAX
+  document.addEventListener('mousemove', e => {
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    document.querySelector('.orb-3').style.transform =
+      `translate(calc(-50% + ${x * 60}px), calc(-50% + ${y * 60}px))`;
+  });
+</script>
+</body>
+</html>
